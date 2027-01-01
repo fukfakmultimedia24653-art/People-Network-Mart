@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 import { createWalletUI } from "./wallet.js";
+import { createQuizUI } from "./quiz.js";
 
 const $ = (id) => document.getElementById(id);
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -17,6 +18,7 @@ let newsRequest = 0;
 const bannerTimers = new WeakMap();
 
 const walletUI=createWalletUI({supabase,getUser:()=>currentUser,getProfile:()=>currentProfile,getPage:()=>activePage,go:renderPage,escapeHtml,toast});
+const quizUI=createQuizUI({supabase,getUser:()=>currentUser,getProfile:()=>currentProfile,getPage:()=>activePage,go:renderPage,openLogin:()=>{pendingPage="quiz";openAuth("login");},escapeHtml,toast});
 const authModal = $("authModal");
 const show = (el) => el.classList.remove("hidden");
 const hide = (el) => el.classList.add("hidden");
@@ -137,11 +139,13 @@ async function loadApp(user){
   }catch(err){toast("প্রোফাইল লোড হয়নি: "+readableError(err));}
 }
 function renderPage(page){
-  const valid=["overview","profile","referrals","admin","reels","upload","shop","learning","clothing","wallet","wallet-admin"];
+  const valid=["overview","profile","referrals","admin","reels","upload","shop","learning","clothing","wallet","wallet-admin","quiz","quiz-admin"];
   if(!valid.includes(page)) page="overview";
   activePage=page;
   document.querySelectorAll(".side-link").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   const names={
+    quiz:["Live Quiz","সময়সূচি, প্রতিযোগিতা ও ফলাফল"],
+    "quiz-admin":["Quiz Control","Quiz Schedule ও Winners"],
     wallet:["আমার Wallet","PNM Coin ও Money Balance"],
     "wallet-admin":["Payment Management","Payment Number ও লেনদেনের আবেদন"],
     overview:["আপনার ড্যাশবোর্ড","আপনার People Network Mart-এর তিনটি জগৎ এক জায়গায়"],
@@ -156,6 +160,8 @@ function renderPage(page){
   };
   $("pageHeading").textContent=names[page][0];$("pageSub").textContent=names[page][1];
   if(page==="overview")renderOverview();
+  if(page==="quiz")quizUI.renderQuiz();
+  if(page==="quiz-admin")quizUI.renderAdmin();
   if(page==="wallet")walletUI.renderWallet();
   if(page==="wallet-admin")walletUI.renderWalletAdmin();
   if(page==="profile")renderProfile();
@@ -261,6 +267,7 @@ async function renderOverview(){
     <section id="dashboardBanner" class="pm-dashboard-hero" aria-label="Dashboard banner"></section>
     <div class="pnm-news" data-news-region role="status"><span class="pnm-news-label"><i aria-hidden="true">✦</i> NEWS UPDATE</span><p data-news-text>এখন কোনো নতুন সংবাদ নেই।</p></div>
     <div id="walletSummary"></div>
+    <div id="pnmDashboardQuiz"></div>
     <div class="dash-grid pm-member-stats">
       <div class="stat-card"><small>MEMBER ID</small><strong style="font-size:18px">${escapeHtml(currentProfile.member_code)}</strong></div>
       <div class="stat-card"><small>ACCOUNT STATUS</small><strong style="font-size:18px">${escapeHtml(currentProfile.status)}</strong></div>
@@ -276,6 +283,7 @@ async function renderOverview(){
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>renderPage(b.dataset.go));
   mountBanners($("dashboardBanner"),items);
   walletUI.mountSummary($("walletSummary"));
+  quizUI.publicBoard($("pnmDashboardQuiz"));
   renderNews();
   refreshNews();
   $("copyReferral").onclick=async()=>{try{await navigator.clipboard.writeText(referralUrl());toast("Referral link কপি হয়েছে।");}catch{toast("লিংক কপি করা যায়নি; লিংকটি নির্বাচন করে কপি করুন।");}};
@@ -346,11 +354,13 @@ function renderClothing(){
 function renderLearning(){
   const qs=[{q:"বাংলাদেশের জাতীয় ফুল কোনটি?",a:["গোলাপ","শাপলা","জবা"],correct:1,explain:"শাপলা বাংলাদেশের জাতীয় ফুল।"},{q:"কম্পিউটারের মস্তিষ্ক বলা হয় কোনটিকে?",a:["CPU","Monitor","Mouse"],correct:0,explain:"CPU নির্দেশনা প্রক্রিয়াকরণ করে।"},{q:"পানির রাসায়নিক সংকেত কী?",a:["CO₂","O₂","H₂O"],correct:2,explain:"পানির রাসায়নিক সংকেত H₂O।"}];
   $("pageContent").innerHTML=`<div class="pm-learn-hero"><div><span>PEOPLE NETWORK MART LEARNING</span><h2>আজ কিছু নতুন শিখুন! 🎓</h2><p>ছোট লেসন, সহজ কুইজ, প্রতিদিন একটু এগিয়ে যান।</p></div><div class="learn-orb">📚</div></div>
+  <div class="pnm-quiz-spot"><div><span class="pnm-quiz-kicker">LIVE QUIZ</span><h3>PNM Quiz Championship</h3><p>নির্ধারিত সময়ে অংশ নিন ও ফলাফল দেখুন।</p></div><button class="btn btn-primary" id="pnmOpenQuiz">Live Quiz →</button></div>
   <div class="pm-section-heading"><div><span>LEARN & GROW</span><h2>শেখার বিষয়</h2><p>প্রাথমিক শিক্ষামূলক বিভাগ</p></div></div>
   <div class="learn-grid">${[["💻","ডিজিটাল দক্ষতা","কম্পিউটার ও ইন্টারনেটের বেসিক"],["🗣️","ইংরেজি শিক্ষা","দৈনন্দিন ইংরেজি চর্চা"],["💡","ব্যবসা শিক্ষা","ব্যবসার প্রাথমিক ধারণা"]].map(x=>`<article class="learn-card"><span>${x[0]}</span><h3>${x[1]}</h3><p>${x[2]}</p><small>শীঘ্রই লেসন যুক্ত হবে</small></article>`).join("")}</div>
   <div class="pm-section-heading"><div><span>QUICK KNOWLEDGE CHECK</span><h2>আজকের কুইজ</h2><p>সঠিক উত্তরে ১০ শেখার পয়েন্ট (ডেমো)</p></div></div>
   <div class="content-card quiz-card"><div id="quizArea"></div></div>
   <p class="pm-disclaimer">নোট: এই ধাপের কুইজ পয়েন্ট কেবল শেখার অগ্রগতি দেখানোর ডেমো। এটি নগদ অর্থ, কমিশন বা উত্তোলনযোগ্য ব্যালেন্স নয়।</p>`;
+  $("pnmOpenQuiz").onclick=()=>renderPage("quiz");
   let qi=0,score=0;
   function showQuestion(){
     const q=qs[qi];$("quizArea").innerHTML=`<div class="quiz-top"><b>প্রশ্ন ${qi+1}/${qs.length}</b><span>স্কোর: ${score*10} পয়েন্ট</span></div><h3>${q.q}</h3><div class="quiz-options">${q.a.map((a,i)=>`<button data-answer="${i}">${a}</button>`).join("")}</div><p id="quizFeedback" class="muted"></p>`;
@@ -494,6 +504,8 @@ async function loadAdminBanners(){
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 refreshHomeBanner();
+quizUI.publicBoard($("pnmPublicQuiz"));
+setInterval(()=>{if(!$("publicView").classList.contains("hidden"))quizUI.publicBoard($("pnmPublicQuiz"));},60000);
 refreshNews();
 setInterval(refreshNews,15000);
 setInterval(refreshHomeBanner,60000);
