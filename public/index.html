@@ -8,14 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=6.1">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <header class="topbar">
     <a class="brand" href="#"><img class="pnm-brand-logo" src="pnm-logo.gif" alt="People Network Mart animated logo"><span>PEOPLE <b>NETWORK MART</b><small>PNM • SHOP • ENJOY • LEARN</small></span></a>
     <nav><a href="#sectors">বিভাগ</a><a href="#about">আমাদের সম্পর্কে</a></nav>
-    <div class="top-actions"><button class="btn btn-ghost" id="openLogin">লগইন</button><button class="btn btn-primary" id="openSignup">অ্যাকাউন্ট খুলুন</button></div>
+    <div class="top-actions"><button class="btn btn-ghost" id="openLogin">লগইন</button><button class="btn btn-primary" id="openSignup">অ্যাকাউন্ট খুলুন</button><button class="btn btn-ghost hidden" id="topLogout" type="button">লগআউট ↪</button></div>
   </header>
 
   <main id="publicView">
@@ -70,7 +70,7 @@
       <button class="side-link admin-only hidden" data-page="wallet-admin">৳ <span>Payment Management</span></button>
       <button class="side-link admin-only hidden" data-page="quiz-admin">🏆 <span>Quiz Control</span></button>
       <button class="side-link admin-only hidden" data-page="admin">▦ <span>Admin Control</span></button>
-      <div class="side-bottom"><div class="mini-avatar" id="sideAvatar">P</div><div><b id="sideName">Member</b><small id="sideRole">MEMBER</small></div><button id="logoutBtn" title="Logout">↪</button></div>
+      <div class="side-bottom"><div class="mini-avatar" id="sideAvatar">P</div><div><b id="sideName">Member</b><small id="sideRole">MEMBER</small></div><button id="logoutBtn" type="button" title="লগআউট" aria-label="লগআউট">লগআউট ↪</button></div>
     </aside>
     <section class="dashboard-main">
       <div class="dash-head"><div><div class="eyebrow">PEOPLE NETWORK MART / ACCOUNT</div><h1 id="pageHeading">আপনার ড্যাশবোর্ড</h1><p id="pageSub">আপনার অ্যাকাউন্টের সারসংক্ষেপ</p></div><div class="user-chip"><span class="online-dot"></span><span id="headName">Member</span></div></div>
@@ -88,7 +88,7 @@
       <div class="eyebrow">WELCOME TO PEOPLE NETWORK MART</div>
       <h2 id="authTitle">আপনার অ্যাকাউন্টে প্রবেশ করুন</h2>
       <p class="modal-desc" id="authDesc">আপনার People Network Mart যাত্রা শুরু করুন।</p>
-      <div class="tabs"><button class="tab active" id="loginTab">লগইন</button><button class="tab" id="signupTab">রেজিস্ট্রেশন</button></div>
+      <div class="tabs" id="authTabs"><button class="tab active" id="loginTab">লগইন</button><button class="tab" id="signupTab">রেজিস্ট্রেশন</button></div>
       <form id="loginForm" class="auth-form">
         <label>ইমেইল<input type="email" id="loginEmail" autocomplete="email" required placeholder="আপনার ইমেইল"></label>
         <label>পাসওয়ার্ড<input type="password" id="loginPassword" autocomplete="current-password" required minlength="8" placeholder="কমপক্ষে ৮ অক্ষর"></label>
@@ -103,11 +103,17 @@
         <p class="form-note">রেফারেল নম্বর দিলে আপনার অ্যাকাউন্টটি ওই সদস্যের সঙ্গে যুক্ত হবে।</p>
         <button class="btn btn-primary btn-submit" type="submit">অ্যাকাউন্ট তৈরি করুন →</button>
       </form>
+      <form id="recoveryForm" class="auth-form hidden">
+        <label>নতুন পাসওয়ার্ড<input type="password" id="newPassword" required minlength="8" autocomplete="new-password"></label>
+        <label>নতুন পাসওয়ার্ড আবার লিখুন<input type="password" id="confirmPassword" required minlength="8" autocomplete="new-password"></label>
+        <button class="btn btn-primary btn-submit" type="submit">পাসওয়ার্ড পরিবর্তন করুন</button>
+      </form>
+      <button class="text-button hidden" type="button" id="cancelRecovery">লগইনে ফিরে যান</button>
       <div id="authMessage" class="message hidden" role="status"></div>
       <div class="secure-note">🔒 আপনার তথ্য নিরাপদ রাখতে Supabase Authentication ব্যবহার করা হয়।</div>
     </section>
   </div>
   <div id="toast" class="toast hidden" role="status"></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=6.1"></script>
 </body>
 </html>

@@ -4,6 +4,11 @@ import { createWalletUI } from "./wallet.js";
 import { createQuizUI } from "./quiz.js";
 
 const $ = (id) => document.getElementById(id);
+const initialHash = new URLSearchParams(location.hash.slice(1));
+let recoveryMode = initialHash.get("type") === "recovery" || new URLSearchParams(location.search).get("reset") === "1";
+let recoveryUserId = null;
+let recoveryBusy = false;
+let appGeneration = 0;
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
 });
@@ -31,9 +36,11 @@ function authMessage(message, type="error") {
   $("authMessage").className = `message ${type}`;
 }
 function clearAuthMessage(){ hide($("authMessage")); $("authMessage").textContent=""; }
-function openAuth(mode="login") { show(authModal); setAuthMode(mode); clearAuthMessage(); }
-function closeAuth(){ hide(authModal); }
+function openAuth(mode="login") { if(recoveryMode)return; show(authModal); setAuthMode(mode); clearAuthMessage(); }
+function closeAuth(){ if(!recoveryMode)hide(authModal); }
 function setAuthMode(mode) {
+  if(recoveryMode)return;
+  show($("authTabs"));show($("closeModal"));hide($("recoveryForm"));hide($("cancelRecovery"));
   const signup = mode === "signup";
   $("loginForm").classList.toggle("hidden", signup);
   $("signupForm").classList.toggle("hidden", !signup);
@@ -98,11 +105,68 @@ $("forgotBtn").onclick=async()=>{
     authMessage("পাসওয়ার্ড পরিবর্তনের লিংক আপনার ইমেইলে পাঠানো হয়েছে।","success");
   }catch(err){authMessage(readableError(err));}
 };
-$("logoutBtn").onclick=async()=>{
-  const {error}=await supabase.auth.signOut();
-  if(error){toast(readableError(error));return;}
-  currentProfile=null;currentUser=null;show($("publicView"));hide($("appView"));toast("আপনি লগআউট করেছেন।");
-};
+function showSignedOut(){
+  appGeneration++;
+  currentProfile=null;currentUser=null;pendingPage="overview";activePage="overview";
+  $("pageContent").replaceChildren();
+  document.querySelectorAll(".admin-only").forEach(hide);
+  show($("publicView"));hide($("appView"));
+  show($("openLogin"));show($("openSignup"));hide($("topLogout"));
+}
+async function logout(){
+  try{
+    const {error}=await supabase.auth.signOut({scope:"local"});
+    if(error)throw error;
+    showSignedOut();closeAuth();toast("আপনি লগআউট করেছেন।");
+  }catch(err){toast(readableError(err));}
+}
+$("logoutBtn").onclick=logout;
+$("topLogout").onclick=logout;
+
+function showRecovery(){
+  recoveryMode=true;
+  showSignedOut();
+  hide($("loginForm"));hide($("signupForm"));hide($("authTabs"));hide($("closeModal"));
+  show($("cancelRecovery"));show(authModal);
+  $("authTitle").textContent="নতুন পাসওয়ার্ড তৈরি করুন";
+  $("authDesc").textContent="আপনার ইমেইলের নিরাপদ লিংক থেকে পাসওয়ার্ড পরিবর্তন করুন।";
+  if(recoveryUserId){show($("recoveryForm"));clearAuthMessage();}
+  else{hide($("recoveryForm"));authMessage("লিংক যাচাই করা হচ্ছে…","success");}
+}
+function cleanRecoveryUrl(){
+  const url=new URL(location.href);url.hash="";url.searchParams.delete("reset");
+  history.replaceState(null,"",url.pathname+url.search);
+}
+async function leaveRecovery(){
+  if(recoveryBusy)return;
+  recoveryBusy=true;
+  try{
+    const {error}=await supabase.auth.signOut({scope:"local"});
+    if(error)throw error;
+    recoveryMode=false;recoveryUserId=null;cleanRecoveryUrl();
+    $("recoveryForm").reset();showSignedOut();openAuth("login");
+  }catch(err){authMessage(readableError(err));}
+  finally{recoveryBusy=false;}
+}
+$("cancelRecovery").onclick=leaveRecovery;
+$("recoveryForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(recoveryBusy||!recoveryMode||!recoveryUserId)return;
+  const password=$("newPassword").value;
+  if(password.length<8||password!==$("confirmPassword").value){authMessage("কমপক্ষে ৮ অক্ষর দিন এবং দুটি পাসওয়ার্ড একই রাখুন।");return;}
+  const button=e.currentTarget.querySelector('button[type="submit"]');
+  recoveryBusy=true;button.disabled=true;
+  try{
+    const {data,error}=await supabase.auth.getUser();
+    if(error||data.user?.id!==recoveryUserId)throw new Error("লিংকটির সেশন আর বৈধ নয়। আবার Reset Link নিন।");
+    const result=await supabase.auth.updateUser({password});
+    if(result.error)throw result.error;
+    $("recoveryForm").reset();hide($("recoveryForm"));recoveryUserId=null;
+    recoveryBusy=false;
+    await leaveRecovery();
+    if(!recoveryMode)authMessage("পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।","success");
+  }catch(err){authMessage(readableError(err));}
+  finally{recoveryBusy=false;button.disabled=false;}
+});
 
 function readableError(err){
   const m=(err?.message||"").toLowerCase();
@@ -120,8 +184,12 @@ async function getProfile(user){
   return data;
 }
 async function loadApp(user){
+  if(recoveryMode)return;
+  const generation=++appGeneration;
   try{
-    currentUser=user;currentProfile=await getProfile(user);
+    const profile=await getProfile(user);
+    if(recoveryMode||generation!==appGeneration)return;
+    currentUser=user;currentProfile=profile;
     if(currentProfile.status === "suspended"){
       await supabase.auth.signOut();
       currentUser=null;currentProfile=null;
@@ -129,7 +197,7 @@ async function loadApp(user){
       toast("আপনার অ্যাকাউন্ট সাময়িকভাবে স্থগিত। সহায়তার জন্য Admin-এর সঙ্গে যোগাযোগ করুন।");
       return;
     }
-    show($("appView"));hide($("publicView"));
+    show($("appView"));hide($("publicView"));hide($("openLogin"));hide($("openSignup"));show($("topLogout"));
     $("sideName").textContent=currentProfile.full_name||user.email;
     $("headName").textContent=currentProfile.full_name||user.email;
     $("sideAvatar").textContent=(currentProfile.full_name||"P").slice(0,1).toUpperCase();
@@ -510,9 +578,19 @@ refreshNews();
 setInterval(refreshNews,15000);
 setInterval(refreshHomeBanner,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshNews();refreshHomeBanner();}});
-const {data:{session}}=await supabase.auth.getSession();
-if(session?.user)await loadApp(session.user);
+// Register before awaiting session initialization to receive PASSWORD_RECOVERY.
 supabase.auth.onAuthStateChange((event,session)=>{
-  if(event==="SIGNED_IN"&&session?.user&&!currentUser)setTimeout(()=>loadApp(session.user),0);
-  if(event==="SIGNED_OUT"){currentUser=null;currentProfile=null;show($("publicView"));hide($("appView"));}
+  if(event==="PASSWORD_RECOVERY"&&session?.user){
+    recoveryMode=true;recoveryUserId=session.user.id;
+    showRecovery();return;
+  }
+  if(event==="SIGNED_OUT"){showSignedOut();if(recoveryMode){recoveryUserId=null;hide($("recoveryForm"));}return;}
+  if(event==="SIGNED_IN"&&session?.user&&!currentUser&&!recoveryMode){
+    setTimeout(()=>{if(!recoveryMode&&!currentUser)loadApp(session.user);},0);
+  }
 });
+if(recoveryMode)showRecovery();
+const {data:{session},error:sessionError}=await supabase.auth.getSession();
+if(recoveryMode){
+  if(!recoveryUserId){hide($("recoveryForm"));authMessage("লিংকটি যাচাই হয়নি বা মেয়াদ শেষ। লগইনে ফিরে গিয়ে নতুন Reset Link নিন।");}
+}else if(session?.user&&!sessionError)await loadApp(session.user);

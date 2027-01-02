@@ -118,3 +118,8 @@
 .pnm-quiz-pillar{width:100%;border-radius:12px 12px 0 0;display:grid;place-items:center;font:800 30px Outfit;min-height:62px;background:#6e4737}
 .rank-1 .pnm-quiz-pillar{height:112px;background:linear-gradient(135deg,#a66c18,#f4c462);color:#261709}.rank-2 .pnm-quiz-pillar{height:82px;background:linear-gradient(135deg,#6b7589,#9aadc2)}.rank-3 .pnm-quiz-pillar{height:60px}
 @media(max-width:600px){.pnm-quiz-spot{align-items:flex-start;flex-wrap:wrap;padding:14px}.pnm-quiz-spot h2{font-size:23px}.pnm-quiz-list-row{flex-wrap:wrap}.pnm-quiz-clock{font-size:25px}.pnm-podium{gap:7px}.pnm-podium-item img,.pnm-quiz-avatar{width:48px;height:48px}.pnm-podium-item b{font-size:12px}.pnm-podium-item small{font-size:10px}}
+
+/* V6.1: accessible session controls */
+#logoutBtn{font:600 12px 'Hind Siliguri',sans-serif;white-space:nowrap;min-height:38px;padding:8px 10px}
+#topLogout{border-color:#f02c9b80;color:#fff;white-space:nowrap;min-height:38px}
+#cancelRecovery{margin-top:12px}
