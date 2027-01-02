@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6.1">
+  <link rel="stylesheet" href="styles.css?v=7.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -55,9 +55,10 @@
   </main>
 
   <main id="appView" class="shell app-shell hidden">
-    <aside class="sidebar">
+    <button type="button" class="mobile-menu-toggle hidden" id="mobileMenu" aria-expanded="false" aria-controls="accountSidebar">☰ মেনু</button><aside class="sidebar" id="accountSidebar">
       <div class="side-brand">PEOPLE <b>MART</b></div>
       <div class="side-label">WORKSPACE</div>
+      <button class="side-link admin-only hidden" data-page="admin">▦ <span>Admin Dashboard</span></button>
       <button class="side-link active" data-page="overview">◈ <span>ড্যাশবোর্ড</span></button>
       <button class="side-link" data-page="wallet">◈ <span>আমার Wallet</span></button>
       <button class="side-link" data-page="profile">◎ <span>আমার প্রোফাইল</span></button>
@@ -69,7 +70,6 @@
       <button class="side-link" data-page="learning">🎓 <span>Learning & Quiz</span></button>
       <button class="side-link admin-only hidden" data-page="wallet-admin">৳ <span>Payment Management</span></button>
       <button class="side-link admin-only hidden" data-page="quiz-admin">🏆 <span>Quiz Control</span></button>
-      <button class="side-link admin-only hidden" data-page="admin">▦ <span>Admin Control</span></button>
       <div class="side-bottom"><div class="mini-avatar" id="sideAvatar">P</div><div><b id="sideName">Member</b><small id="sideRole">MEMBER</small></div><button id="logoutBtn" type="button" title="লগআউট" aria-label="লগআউট">লগআউট ↪</button></div>
     </aside>
     <section class="dashboard-main">
@@ -114,6 +114,6 @@
     </section>
   </div>
   <div id="toast" class="toast hidden" role="status"></div>
-  <script type="module" src="app.js?v=6.1"></script>
+  <script type="module" src="app.js?v=7.0"></script>
 </body>
 </html>

@@ -123,3 +123,50 @@
 #logoutBtn{font:600 12px 'Hind Siliguri',sans-serif;white-space:nowrap;min-height:38px;padding:8px 10px}
 #topLogout{border-color:#f02c9b80;color:#fff;white-space:nowrap;min-height:38px}
 #cancelRecovery{margin-top:12px}
+
+/* V6.2 admin center and accessible mobile account menu */
+#mobileMenu{display:none!important}
+.admin-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.admin-hub-grid button{min-width:0;min-height:108px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;border:1px solid #ffffff29;border-radius:14px;padding:14px;color:white;background:linear-gradient(140deg,#332049,#181221);font:600 15px 'Hind Siliguri',sans-serif;text-align:left;cursor:pointer}
+.admin-hub-grid button:hover,.admin-hub-grid button:focus-visible{border-color:#f24cae;background:#362144}
+.admin-hub-grid button small{font-size:12px;color:#c8bdd8}
+.admin-pending ul{padding-inline-start:20px;color:#c8bdd8;margin-bottom:0}
+#adminMembers,#adminVideos,#adminBanners,#adminNews{scroll-margin-top:90px}
+#adminRows{overflow-x:auto}
+@media(max-width:850px){
+ #mobileMenu:not(.hidden){display:block!important;width:100%;min-height:44px;color:white;background:#24152f;border:1px solid #ffffff30;border-radius:12px;font:600 15px 'Hind Siliguri',sans-serif;text-align:left;padding:10px 15px;cursor:pointer}
+ #accountSidebar:not(.menu-open){display:none!important}
+ #accountSidebar.menu-open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px}
+ #accountSidebar .side-link{width:100%;min-width:0;min-height:44px;justify-content:flex-start;text-align:left;white-space:normal;gap:7px;padding:10px;font-size:13px}
+ #accountSidebar .side-link span{display:inline!important;min-width:0;overflow-wrap:anywhere}
+ #accountSidebar .side-label{display:block;grid-column:1/-1}
+ #accountSidebar .side-bottom{grid-column:1/-1;width:100%;margin-top:10px;padding:10px 3px;border-top:1px solid #ffffff20}
+ #accountSidebar .side-bottom>div:nth-child(2){display:block}
+ .admin-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-main{min-width:0}
+}
+@media(max-width:380px){.admin-hub-grid{grid-template-columns:1fr}}
+
+/* V7: member administration */
+.member-search{display:grid;gap:7px;margin:14px 0}
+.member-search>div,.member-actions,.member-paging{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.member-search input{flex:1;min-width:150px;background:#090713;color:white;padding:11px;border:1px solid #ffffff30;border-radius:10px}
+.member-search button,.member-paging button,.member-record button{min-height:40px}
+.member-list{display:grid;gap:10px;margin:12px 0}
+.member-record{background:#ffffff08;border:1px solid #ffffff22;border-radius:13px;padding:14px;overflow-wrap:anywhere;min-width:0}
+.member-record-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.member-record-head small{display:block;color:#b7accb}
+.member-state{font-size:12px;background:#ffffff14;color:#dfc6ff;border-radius:9px;padding:5px 8px}
+.member-record dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.member-record dt{font-size:11px;color:#b7accb}
+.member-record dd{margin:0;color:white;font-size:14px}
+.member-edit{padding:14px;border:1px solid #f02c9b70;border-radius:12px;scroll-margin-top:90px}
+.member-edit h4,.member-edit p{margin:0}
+.member-edit label{display:grid;gap:5px}
+.member-paging{justify-content:space-between}
+.pnm-shop-card-preview{display:flex;gap:18px;align-items:center}
+.card-preview-art{flex:none;width:118px;aspect-ratio:1.6;display:grid;place-content:center;text-align:center;border-radius:12px;color:#ffd17a;background:linear-gradient(135deg,#50256c,#151027);border:1px solid #ffd17a66;box-shadow:0 8px 20px #0005}
+.card-preview-art b{font-size:22px;line-height:1.05}.card-preview-art small{font-size:9px}
+.shop-card-coming{font-size:10px;font-weight:bold;color:#ffc85f}
+.pnm-shop-card-preview h3{margin:4px 0}
+@media(max-width:460px){.member-record-head{flex-wrap:wrap}.pnm-shop-card-preview{align-items:flex-start;gap:12px}.card-preview-art{width:85px}}

@@ -14,6 +14,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 });
 let currentProfile = null;
 let currentUser = null;
+const adminEntry = new URLSearchParams(location.search).get("admin")==="1";
 let pendingPage = "overview";
 let editingBannerId = null;
 let activePage = "overview";
@@ -27,6 +28,12 @@ const quizUI=createQuizUI({supabase,getUser:()=>currentUser,getProfile:()=>curre
 const authModal = $("authModal");
 const show = (el) => el.classList.remove("hidden");
 const hide = (el) => el.classList.add("hidden");
+function toggleMobileMenu(open){
+  $("accountSidebar").classList.toggle("menu-open",open);
+  $("mobileMenu").setAttribute("aria-expanded",String(open));
+  $("mobileMenu").textContent=open?"× মেনু বন্ধ করুন":"☰ মেনু খুলুন";
+}
+$("mobileMenu").onclick=()=>toggleMobileMenu($("mobileMenu").getAttribute("aria-expanded")!=="true");
 function toast(message) {
   $("toast").textContent = message; show($("toast"));
   setTimeout(() => hide($("toast")), 3200);
@@ -46,7 +53,7 @@ function setAuthMode(mode) {
   $("signupForm").classList.toggle("hidden", !signup);
   $("loginTab").classList.toggle("active", !signup);
   $("signupTab").classList.toggle("active", signup);
-  $("authTitle").textContent = signup ? "নতুন অ্যাকাউন্ট তৈরি করুন" : "আপনার অ্যাকাউন্টে প্রবেশ করুন";
+  $("authTitle").textContent = signup ? "নতুন অ্যাকাউন্ট তৈরি করুন" : adminEntry ? "Admin Login" : "আপনার অ্যাকাউন্টে প্রবেশ করুন";
   $("authDesc").textContent = signup ? "People Network Mart-এ আপনার সদস্যপদ শুরু করুন।" : "আপনার People Network Mart যাত্রা চালিয়ে যান।";
   clearAuthMessage();
 }
@@ -110,7 +117,7 @@ function showSignedOut(){
   currentProfile=null;currentUser=null;pendingPage="overview";activePage="overview";
   $("pageContent").replaceChildren();
   document.querySelectorAll(".admin-only").forEach(hide);
-  show($("publicView"));hide($("appView"));
+  show($("publicView"));hide($("appView"));hide($("mobileMenu"));toggleMobileMenu(false);
   show($("openLogin"));show($("openSignup"));hide($("topLogout"));
 }
 async function logout(){
@@ -203,12 +210,19 @@ async function loadApp(user){
     $("sideAvatar").textContent=(currentProfile.full_name||"P").slice(0,1).toUpperCase();
     $("sideRole").textContent=currentProfile.role.toUpperCase();
     document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",currentProfile.role!=="admin"));
-    renderPage(pendingPage || "overview");
+    show($("mobileMenu"));toggleMobileMenu(false);
+    if(adminEntry&&currentProfile.role!=="admin")toast("এই অ্যাকাউন্টে Admin অনুমতি নেই।");
+    renderPage(currentProfile.role==="admin"&&pendingPage==="overview"?"admin":pendingPage||"overview");
   }catch(err){toast("প্রোফাইল লোড হয়নি: "+readableError(err));}
 }
 function renderPage(page){
   const valid=["overview","profile","referrals","admin","reels","upload","shop","learning","clothing","wallet","wallet-admin","quiz","quiz-admin"];
+  if(!currentProfile||recoveryMode)return;
   if(!valid.includes(page)) page="overview";
+  if(["admin","wallet-admin","quiz-admin"].includes(page)&&currentProfile.role!=="admin"){
+    toast("এই অংশ ব্যবহারের অনুমতি নেই।");page="overview";
+  }
+  toggleMobileMenu(false);
   activePage=page;
   document.querySelectorAll(".side-link").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   const names={
@@ -219,7 +233,7 @@ function renderPage(page){
     overview:["আপনার ড্যাশবোর্ড","আপনার People Network Mart-এর তিনটি জগৎ এক জায়গায়"],
     profile:["আমার প্রোফাইল","আপনার সদস্য তথ্য"],
     referrals:["রেফারেল ও টিম","আপনার আমন্ত্রণ ও সরাসরি সদস্য"],
-    admin:["Admin Control","ব্যানার, নিউজ ও সদস্য ব্যবস্থাপনা"],
+    admin:["Admin Dashboard","সাইটের বিদ্যমান ব্যবস্থাপনা ও পরবর্তী মডিউল"],
     reels:["Entertainment","ভিডিও দেখুন, Reels উপভোগ করুন"],
     upload:["ভিডিও Upload","নিজের তৈরি ভিডিও শেয়ার করুন"],
     shop:["People Network Mart Shop","পোশাক ও প্রয়োজনীয় পণ্যের বিভাগ"],
@@ -409,6 +423,7 @@ function renderShop(){
   $("pageContent").innerHTML=`<div class="pm-shop-hero"><div><span>PEOPLE NETWORK MART SUPER SHOP</span><h2>আপনার পছন্দের<br><em>শপিং গন্তব্য</em></h2><p>সাশ্রয়ী দামে প্রয়োজনীয় পণ্য—এক জায়গায়।</p><button class="pm-gradient-btn" id="browseClothes">পোশাক দেখুন ↗</button></div><div class="shop-hero-art">🛍️<span>✦</span><b>PM</b></div></div>
   <div class="pm-section-heading"><div><span>SHOP BY CATEGORY</span><h2>পোশাকের ক্যাটাগরি</h2><p>আপনার পছন্দের বিভাগ নির্বাচন করুন</p></div></div>
   <div class="category-grid">${cats.map(c=>`<button class="category-card" data-cat="${c[2]}"><span>${c[0]}</span><b>${c[1]}</b><small>কালেকশন দেখুন ↗</small></button>`).join("")}</div>
+  <section class="content-card pnm-shop-card-preview"><div class="card-preview-art" aria-hidden="true">✦<b>PNM</b><small>SHOP CARD</small></div><div><span class="shop-card-coming">COMING SOON</span><h3>PNM Shop Card</h3><p class="muted">ভবিষ্যতে অনুমোদিত ইউনিক QR কার্ড দিয়ে নির্ধারিত PNM Shop-এ বিশেষ ছাড় পাওয়া যাবে। এখনো আবেদন বা QR যাচাই চালু হয়নি।</p></div></section>
   <div class="content-card pm-note"><b>People Network Mart Shop</b><p>এই ধাপে ক্যাটাগরি ও শপ পেজের নকশা তৈরি হয়েছে। পণ্য, মূল্য, অর্ডার ও পেমেন্ট মডিউল পরবর্তী ধাপে যুক্ত হবে।</p></div>`;
   $("browseClothes").onclick=()=>renderPage("clothing");
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{renderPage("clothing");});
@@ -468,8 +483,31 @@ async function renderReferrals(){
 async function renderAdmin(){
   if(currentProfile.role!=="admin"){toast("এই অংশ ব্যবহারের অনুমতি নেই।");renderPage("overview");return;}
   editingBannerId=null;
-  $("pageContent").innerHTML=`<div class="admin-banner"><b>People Network Mart Admin Control</b><div>সদস্য ব্যবস্থাপনা ও প্রাথমিক রিপোর্ট</div></div><div class="dash-grid"><div class="stat-card"><small>মোট সদস্য</small><strong id="totalUsers">…</strong></div><div class="stat-card"><small>সক্রিয় সদস্য</small><strong id="activeUsers">…</strong></div><div class="stat-card"><small>স্থগিত সদস্য</small><strong id="blockedUsers">…</strong></div></div><div class="content-card"><h3>হোমপেজ ব্যানার নিয়ন্ত্রণ</h3><p class="muted">এখান থেকে Homepage এবং User Dashboard-এর স্লাইডিং ব্যানারের লেখা, ছবি ও গন্তব্য পরিবর্তন করুন। ছবির জন্য সরাসরি HTTPS image URL দিন।</p><form id="bannerForm" class="banner-admin-form"><input id="bannerTitle" required maxlength="90" placeholder="ব্যানারের শিরোনাম"><input id="bannerSubtitle" maxlength="180" placeholder="ছোট বিবরণ"><input id="bannerImage" type="url" placeholder="ছবির HTTPS URL (ঐচ্ছিক)"><div class="form-row"><input id="bannerButton" maxlength="30" placeholder="বাটনের লেখা"><select id="bannerTarget"><option value="shop">Shop</option><option value="reels">Entertainment</option><option value="learning">Learning</option></select></div><div class="form-row"><input id="bannerOrder" type="number" value="1" min="1" placeholder="ক্রম"><label class="check-label"><input id="bannerActive" type="checkbox" checked> সক্রিয়</label></div><button class="btn btn-primary" type="submit">＋ ব্যানার যোগ করুন</button></form><div id="bannerAdminRows" class="banner-admin-rows">ব্যানার লোড হচ্ছে…</div></div><div class="content-card"><h3>News Update — ২৪ ঘণ্টা</h3><p class="muted">একবারে একটি সংবাদ প্রকাশিত থাকবে। নতুন সংবাদ পুরোনোটিকে বদলে দেবে। প্রকাশের ২৪ ঘণ্টা পর নিজে থেকেই অদৃশ্য হবে।</p><form id="newsForm" class="banner-admin-form"><label for="newsBody">সংবাদের লেখা (সর্বোচ্চ ৫০০ অক্ষর)</label><textarea id="newsBody" required maxlength="500" rows="3" placeholder="নতুন সংবাদ লিখুন"></textarea><button type="submit" class="btn btn-primary">সংবাদ প্রকাশ করুন</button></form><div id="adminNewsStatus" class="banner-admin-rows" role="status">সংবাদ লোড হচ্ছে…</div><button id="removeNews" type="button" class="small-btn danger-btn hidden">সংবাদ সরান</button></div><div class="content-card"><h3>Creator Video Approval</h3><p class="muted">সদস্যদের জমা দেওয়া ভিডিও অনুমোদন করলে Reels-এ দেখা যাবে।</p><div id="adminVideoRows" class="banner-admin-rows">ভিডিও লোড হচ্ছে…</div></div><div class="content-card"><h3>সদস্য তালিকা</h3><input id="memberSearch" placeholder="নাম, ইমেইল বা Member ID দিয়ে খুঁজুন" style="width:100%;padding:11px;border-radius:10px;background:#090713;color:white;border:1px solid #ffffff30;margin-bottom:12px"><div id="adminRows" class="empty-state">তথ্য লোড হচ্ছে…</div></div>`;
+  $("pageContent").innerHTML=`<div class="admin-banner"><b>People Network Mart • Administration</b><div>সদস্য, কনটেন্ট ও সাইট ব্যবস্থাপনা</div></div><div class="dash-grid"><div class="stat-card"><small>মোট সদস্য</small><strong id="totalUsers">…</strong></div><div class="stat-card"><small>সক্রিয় সদস্য</small><strong id="activeUsers">…</strong></div><div class="stat-card"><small>স্থগিত সদস্য</small><strong id="blockedUsers">…</strong></div></div><div class="content-card admin-hub"><h3>Management Center</h3><div class="admin-hub-grid">
+    <button type="button" data-admin-jump="adminMembers">👥 <b>সদস্য তালিকা</b><small>অনুসন্ধান ও তথ্য সম্পাদনা</small></button>
+    <button type="button" data-admin-jump="adminBanners">🖼️ <b>ব্যানার</b><small>যোগ, পরিবর্তন, সরান</small></button>
+    <button type="button" data-admin-jump="adminNews">📢 <b>News Update</b><small>প্রকাশ ও সরান</small></button>
+    <button type="button" data-admin-jump="adminVideos">▶ <b>ভিডিও</b><small>অনুমোদন ও প্রত্যাখ্যান</small></button>
+    <button type="button" data-admin-page="wallet-admin">৳ <b>Payment Management</b><small>নম্বর ও আবেদন</small></button>
+    <button type="button" data-admin-page="quiz-admin">🏆 <b>Quiz Control</b><small>সময়সূচি ও ফলাফল</small></button>
+    <button type="button" data-admin-page="overview">◈ <b>আমার Dashboard</b><small>ব্যক্তিগত অ্যাকাউন্ট</small></button>
+    </div></div>
+    <div class="content-card admin-pending"><h3>উন্নয়ন বাকি</h3><ul><li>নিরাপদ সদস্য স্থগিতকরণ, লেনদেনের বিস্তারিত ইতিহাস</li><li>Shop: পণ্য, স্টক ও অর্ডার</li><li>Learning: কোর্স ও লেসন</li><li>Creator Monetization ও Ads</li><li>Rewards, কমিশন, কুপন ও পূর্ণ রিপোর্ট</li></ul></div>
+    <div class="content-card" id="adminBanners"><h3>হোমপেজ ব্যানার নিয়ন্ত্রণ</h3><p class="muted">এখান থেকে Homepage এবং User Dashboard-এর স্লাইডিং ব্যানারের লেখা, ছবি ও গন্তব্য পরিবর্তন করুন। ছবির জন্য সরাসরি HTTPS image URL দিন।</p><form id="bannerForm" class="banner-admin-form"><input id="bannerTitle" required maxlength="90" placeholder="ব্যানারের শিরোনাম"><input id="bannerSubtitle" maxlength="180" placeholder="ছোট বিবরণ"><input id="bannerImage" type="url" placeholder="ছবির HTTPS URL (ঐচ্ছিক)"><div class="form-row"><input id="bannerButton" maxlength="30" placeholder="বাটনের লেখা"><select id="bannerTarget"><option value="shop">Shop</option><option value="reels">Entertainment</option><option value="learning">Learning</option></select></div><div class="form-row"><input id="bannerOrder" type="number" value="1" min="1" placeholder="ক্রম"><label class="check-label"><input id="bannerActive" type="checkbox" checked> সক্রিয়</label></div><button class="btn btn-primary" type="submit">＋ ব্যানার যোগ করুন</button></form><div id="bannerAdminRows" class="banner-admin-rows">ব্যানার লোড হচ্ছে…</div></div><div class="content-card" id="adminNews"><h3>News Update — ২৪ ঘণ্টা</h3><p class="muted">একবারে একটি সংবাদ প্রকাশিত থাকবে। নতুন সংবাদ পুরোনোটিকে বদলে দেবে। প্রকাশের ২৪ ঘণ্টা পর নিজে থেকেই অদৃশ্য হবে।</p><form id="newsForm" class="banner-admin-form"><label for="newsBody">সংবাদের লেখা (সর্বোচ্চ ৫০০ অক্ষর)</label><textarea id="newsBody" required maxlength="500" rows="3" placeholder="নতুন সংবাদ লিখুন"></textarea><button type="submit" class="btn btn-primary">সংবাদ প্রকাশ করুন</button></form><div id="adminNewsStatus" class="banner-admin-rows" role="status">সংবাদ লোড হচ্ছে…</div><button id="removeNews" type="button" class="small-btn danger-btn hidden">সংবাদ সরান</button></div><div class="content-card" id="adminVideos"><h3>Creator Video Approval</h3><p class="muted">সদস্যদের জমা দেওয়া ভিডিও অনুমোদন করলে Reels-এ দেখা যাবে।</p><div id="adminVideoRows" class="banner-admin-rows">ভিডিও লোড হচ্ছে…</div></div><div class="content-card" id="adminMembers"><h3>Member Management</h3>
+    <form id="memberSearchForm" class="member-search"><label for="memberSearch">সদস্য খুঁজুন</label><div><input id="memberSearch" type="search" maxlength="200" placeholder="নাম, মোবাইল, ইমেইল বা Member ID"><button class="small-btn" type="submit">খুঁজুন</button><button class="small-btn" id="memberSearchClear" type="button">সব দেখুন</button></div></form>
+    <form id="memberEditForm" class="banner-admin-form member-edit hidden">
+      <h4 id="memberEditTitle">সদস্যের তথ্য পরিবর্তন</h4>
+      <label>পূর্ণ নাম<input name="fullName" required minlength="2" maxlength="80" autocomplete="off"></label>
+      <label>মোবাইল নম্বর<input name="phone" required type="tel" minlength="7" maxlength="20" autocomplete="off"></label>
+      <div class="member-actions"><button class="btn btn-primary" type="submit">পরিবর্তন সংরক্ষণ করুন</button><button class="small-btn" id="memberEditCancel" type="button">বাতিল</button></div>
+      <p id="memberEditStatus" role="status"></p>
+    </form>
+    <div id="memberListStatus" class="muted" role="status"></div><div id="adminRows" class="member-list"></div>
+    <div class="member-paging"><button id="memberPrev" class="small-btn" type="button" disabled>← আগে</button><span id="memberPageInfo">১</span><button id="memberNext" class="small-btn" type="button" disabled>পরের পাতা →</button></div></div>`;
+  document.querySelectorAll("[data-admin-jump]").forEach(b=>b.onclick=()=>$(b.dataset.adminJump)?.scrollIntoView({behavior:"smooth",block:"start"}));
+  document.querySelectorAll("[data-admin-page]").forEach(b=>b.onclick=()=>renderPage(b.dataset.adminPage));
   bindNewsAdmin();
+  bindMemberAdmin();
   await loadAdminBanners();
   await loadAdminVideos();
   if(activePage!=="admin"||!$("bannerForm"))return;
@@ -491,11 +529,75 @@ async function renderAdmin(){
     const {count:active,error:e2}=await supabase.from("profiles").select("*",{count:"exact",head:true}).eq("status","active");if(e2)throw e2;
     const {count:blocked,error:e3}=await supabase.from("profiles").select("*",{count:"exact",head:true}).eq("status","suspended");if(e3)throw e3;
     $("totalUsers").textContent=total??0;$("activeUsers").textContent=active??0;$("blockedUsers").textContent=blocked??0;
-    const {data,error}=await supabase.from("profiles").select("id,full_name,email,member_code,role,status,created_at").order("created_at",{ascending:false}).limit(100);if(error)throw error;
-    const renderRows=(rows)=>{$("adminRows").innerHTML=rows.length?`<table class="data-table"><thead><tr><th>সদস্য</th><th>Member ID</th><th>Role</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(r.full_name)}<br><span class="muted">${escapeHtml(r.email)}</span></td><td>${escapeHtml(r.member_code)}</td><td>${escapeHtml(r.role)}</td><td>${escapeHtml(r.status)}</td></tr>`).join("")}</tbody></table>`:"কোনো সদস্য পাওয়া যায়নি।";};
-    renderRows(data);$("memberSearch").addEventListener("input",e=>{const q=e.target.value.toLowerCase();renderRows(data.filter(r=>[r.full_name,r.email,r.member_code].some(v=>(v||"").toLowerCase().includes(q))));});
-  }catch(err){$("adminRows").textContent="Admin তথ্য লোড হয়নি: "+readableError(err);}
+  }catch(err){
+    if(activePage==="admin"&&$("totalUsers")) $("totalUsers").textContent="—";
+    console.warn("Member count unavailable",err?.message);
+  }
 }
+
+function bindMemberAdmin(){
+  const root=$("adminMembers"),list=$("adminRows"),status=$("memberListStatus"),search=$("memberSearch"),searchForm=$("memberSearchForm");
+  const edit=$("memberEditForm"),editStatus=$("memberEditStatus"),prev=$("memberPrev"),next=$("memberNext"),info=$("memberPageInfo");
+  if(!root||!list||!status||!search||!searchForm||!edit||!prev||!next||!info)return;
+  const adminId=currentUser?.id;
+  const alive=()=>root.isConnected&&activePage==="admin"&&currentUser?.id===adminId&&currentProfile?.role==="admin";
+  const size=25;
+  let offset=0,term="",seq=0,editing=null,loading=false,saving=false;
+  function clearEdit(){editing=null;edit.reset();editStatus.textContent="";hide(edit);}
+  function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("bn-BD",{timeZone:"Asia/Dhaka"});}
+  function displayRows(rows){
+    list.innerHTML=rows.length?rows.map((r,i)=>`<article class="member-record">
+      <div class="member-record-head"><div><b>${escapeHtml(r.full_name)}</b><small>${escapeHtml(r.email||"—")}</small></div><span class="member-state">${escapeHtml(r.role)} · ${escapeHtml(r.status)}</span></div>
+      <dl><div><dt>Member ID</dt><dd>${escapeHtml(r.member_code)}</dd></div><div><dt>মোবাইল</dt><dd>${escapeHtml(r.phone||"—")}</dd></div><div><dt>রেফারার</dt><dd>${escapeHtml(r.sponsor_code||"—")}</dd></div><div><dt>যোগদান</dt><dd>${escapeHtml(dateLabel(r.created_at))}</dd></div></dl>
+      ${r.role==="member"?`<button type="button" class="small-btn" data-member-edit="${i}">নাম / মোবাইল Edit</button>`:'<small class="muted">সুরক্ষিত Admin অ্যাকাউন্ট</small>'}
+      </article>`).join(""):"<p>কোনো সদস্য পাওয়া যায়নি।</p>";
+    list.querySelectorAll("[data-member-edit]").forEach(b=>b.onclick=()=>{
+      if(!alive()||saving||loading)return;
+      const r=rows[Number(b.dataset.memberEdit)];if(!r||r.role!=="member")return;
+      editing=r.id;edit.elements.fullName.value=r.full_name||"";edit.elements.phone.value=r.phone||"";
+      $("memberEditTitle").textContent="Edit: "+r.member_code;
+      editStatus.textContent="";show(edit);edit.scrollIntoView({behavior:"smooth",block:"start"});edit.elements.fullName.focus();
+    });
+  }
+  async function load(){
+    if(!alive()||saving)return;
+    const request=++seq;
+    loading=true;clearEdit();prev.disabled=true;next.disabled=true;list.replaceChildren();status.textContent="সদস্য লোড হচ্ছে…";
+    try{
+      const {data,error}=await supabase.rpc("pnm_v7_member_search",{p_search:term,p_limit:size+1,p_offset:offset});
+      if(error)throw error;
+      if(!alive()||request!==seq)return;
+      if(!Array.isArray(data))throw Error("সদস্য তালিকার response সঠিক নয়।");
+      const rows=data.slice(0,size);displayRows(rows);
+      status.textContent=rows.length?`ফলাফল ${offset+1}–${offset+rows.length}`:"কোনো ফলাফল নেই।";
+      info.textContent=`পৃষ্ঠা ${Math.floor(offset/size)+1}`;
+      prev.disabled=offset===0;next.disabled=data.length<=size;
+    }catch(err){if(alive()&&request===seq){status.textContent="সদস্য তালিকা লোড হয়নি: "+readableError(err);prev.disabled=offset===0;}}
+    finally{if(request===seq)loading=false;}
+  }
+  searchForm.onsubmit=e=>{e.preventDefault();if(saving)return;term=search.value.trim();offset=0;load();};
+  $("memberSearchClear").onclick=()=>{if(saving)return;search.value="";term="";offset=0;load();};
+  prev.onclick=()=>{if(saving||loading||offset===0)return;offset=Math.max(0,offset-size);load();};
+  next.onclick=()=>{if(saving||loading||next.disabled)return;offset+=size;load();};
+  $("memberEditCancel").onclick=()=>{if(!saving)clearEdit();};
+  edit.onsubmit=async e=>{
+    e.preventDefault();if(!alive()||saving||!editing)return;
+    const id=editing,name=edit.elements.fullName.value.trim(),phone=edit.elements.phone.value.trim();
+    if(name.length<2||name.length>80||!/^\+?[0-9]{7,19}$/.test(phone)){editStatus.textContent="সঠিক নাম ও মোবাইল নম্বর লিখুন।";return;}
+    if(!confirm("এই সদস্যের নাম ও মোবাইল পরিবর্তন করবেন?"))return;
+    const submit=edit.querySelector('button[type="submit"]');saving=true;submit.disabled=true;editStatus.textContent="সংরক্ষণ হচ্ছে…";
+    let success=false;
+    try{
+      const {data,error}=await supabase.rpc("pnm_v7_member_edit",{p_id:id,p_name:name,p_phone:phone});
+      if(error)throw error;if(data!==true)throw Error("পরিবর্তন নিশ্চিত হয়নি।");
+      success=true;if(alive())toast("সদস্যের তথ্য সংরক্ষণ হয়েছে।");
+    }catch(err){if(alive())editStatus.textContent=readableError(err);}
+    finally{saving=false;submit.disabled=false;}
+    if(success&&alive())load();
+  };
+  load();
+}
+
 function bindNewsAdmin(){
   const form=$("newsForm"),remove=$("removeNews"),status=$("adminNewsStatus");
   if(!form||!remove||!status)return;
@@ -594,3 +696,4 @@ const {data:{session},error:sessionError}=await supabase.auth.getSession();
 if(recoveryMode){
   if(!recoveryUserId){hide($("recoveryForm"));authMessage("লিংকটি যাচাই হয়নি বা মেয়াদ শেষ। লগইনে ফিরে গিয়ে নতুন Reset Link নিন।");}
 }else if(session?.user&&!sessionError)await loadApp(session.user);
+else if(adminEntry)openAuth("login");
